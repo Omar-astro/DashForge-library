@@ -125,9 +125,14 @@ class Dashboard():
                 setattr(self, attribute, colour)
         
     def set_chart_titles(self, titles: list):
-        """Set chart-card titles in the same order as added charts.
+        """Set chart-card titles in rendered-card order.
 
-        Use ``None`` for a chart that should not render a title.
+        Nested chart lists are flattened from left to right, then top to
+        bottom. Use ``None`` for a card that should not render a title.
+
+        Example:
+            >>> dashboard.add_chart([overview, [trend, forecast]])
+            >>> dashboard.set_chart_titles(["Overview", "Trend", "Forecast"])
         """
         self.chart_titles = titles
 
@@ -144,9 +149,10 @@ class Dashboard():
         self.debug = debug
 
     def set_chart_subtitles(self, subtitles: list):
-        """Set optional chart-card subtitles in the order charts were added.
+        """Set optional chart-card subtitles in rendered-card order.
 
-        Use ``None`` for a chart that should not render a subtitle.
+        Nested chart lists are flattened from left to right, then top to
+        bottom. Use ``None`` for a card that should not render a subtitle.
         """
         self.chart_subtitles = subtitles
 
@@ -233,22 +239,25 @@ class Dashboard():
             raise ValueError("Cannot hide header when a dataset is added. Remove the dataset first.")
         self.header_option = hide
 
-    def add_chart(self, chart: Figure):
-        """Add one Plotly figure or a list of Plotly figures.
+    def add_chart(self, chart):
+        """Add Plotly figures, including vertically stacked card groups.
 
         Args:
-            chart: A ``plotly.graph_objects.Figure`` or a list containing only
-                Plotly figures.
+            chart: A ``plotly.graph_objects.Figure`` or a list containing
+                figures and optional nested lists of figures. A nested list is
+                one grid column whose figures render as independent vertical
+                cards.
 
         Raises:
             ValueError: If the input is not a figure or a list of figures.
 
         Example:
-            >>> dashboard.add_chart([figure_one, figure_two])
+            >>> dashboard.add_chart([overview, [trend, forecast], breakdown])
         """
+
         if isinstance(chart, Figure):
             self.charts.append(chart)
-        elif isinstance(chart, list) and all(isinstance(c, Figure) for c in chart):
+        elif all(isinstance(c, Figure) or isinstance(c, list) and all(isinstance(item, Figure) for item in c) for c in chart):
             self.charts.extend(chart)
         else:
             raise ValueError("Chart must be a plotly.graph_objects.Figure or a list of Figures")
@@ -256,16 +265,17 @@ class Dashboard():
     def set_chart_per_row(self, chart_amount: list):
         """Set the number of charts in each dashboard row.
 
-        Each row may contain one, two, or three charts, and the total must
-        equal the number of figures already added. For six charts, ``[2, 3, 1]``
-        creates rows containing two, three, and one card.
+        Each row may contain one, two, or three grid columns. A nested chart
+        list added with :meth:`add_chart` counts as one column, even though it
+        renders multiple vertical cards. The total must equal the number of
+        top-level chart entries already added.
 
         Raises:
             ValueError: If the counts do not match the chart total or a count
                 is outside the inclusive range from 1 to 3.
-         EX: If 6 charts are added to the dashboard, and the chart_amount is set to [2, 3, 1], 
-         then the first row will have 2 charts, the second row will have 3 charts, 
-         and the third row will have 1 chart.
+         Example: ``[overview, [trend, forecast], breakdown]`` has three
+         columns, so ``set_chart_per_row([3])`` places all three columns in
+         one row while trend and forecast remain vertically stacked.
          
             Example usage:
             add_chart([fig1, fig2, fig3, fig4, fig5, fig6])
@@ -274,24 +284,28 @@ class Dashboard():
 
         self.chart_row_tag = True
         no_charts = len(self.charts)
+        # if not all(isinstance(c, Figure) for c in self.charts):
+        #     no_charts = sum(len(c) if isinstance(c, list) else 1 for c in self.charts)
         if sum(chart_amount) != no_charts:
             raise ValueError(f"Sum of chart_amount {sum(chart_amount)} does not match the number of charts added {no_charts}.")
-        elif not all(1 <= n <= 3 for n in chart_amount):
+        if not all(1 <= n <= 3 for n in chart_amount):
             raise ValueError("Each value in chart_amount must be between 1 and 3 (inclusive).") 
         self.chart_per_row = chart_amount
 
     def set_max_buttons(self, max_buttons: list):
         """Choose which chart cards display a maximize button.
 
-        Supply one boolean per chart. If this method is not called, every
-        chart displays its maximize button.
+        Supply one boolean per rendered chart card. Nested chart lists are
+        flattened from left to right, then top to bottom. If this method is
+        not called, every chart displays its maximize button.
 
         Raises:
             ValueError: If the list length differs from the chart count or any
                 value is not a boolean.
         """
-        if len(max_buttons) != len(self.charts):
-            raise ValueError(f"Length of max_buttons {len(max_buttons)} does not match the number of charts {len(self.charts)}.")
+        chart_count = sum(len(chart) if isinstance(chart, list) else 1 for chart in self.charts)
+        if len(max_buttons) != chart_count:
+            raise ValueError(f"Length of max_buttons {len(max_buttons)} does not match the number of charts {chart_count}.")
         elif not all(isinstance(b, bool) for b in max_buttons):
             raise ValueError("All values in max_buttons must be boolean (True or False).")
         self.max_buttons = max_buttons
@@ -310,17 +324,21 @@ class Dashboard():
             self.timestamp = False
     
     def set_custom_size(self, sizes_list: list):
-        """Set per-chart width and height values for each dashboard row.
+        """Set card widths and heights for each dashboard row.
 
         Each row is either ``None`` for default sizing or a list of
         ``[width, height]`` pairs. The list must contain an entry for every
         dashboard row and each configured row must contain an entry for every
-        chart in that row.
+        grid column in that row. For a vertically stacked column, provide a
+        nested list with one pair (or ``None``) per stacked card.
 
         Example:
             >>> dashboard.set_chart_per_row([2, 1])
             >>> dashboard.set_custom_size([[[65, 120], [35, 120]],
                                          [[100, 90]]])
+            >>> dashboard.add_chart([overview, [trend, forecast]])
+            >>> dashboard.set_custom_size([[[100, 110],
+            ...                             [[100, 80], [100, 125]]]])
 
         Raises:
             ValueError: If the row structure or a size pair is invalid.
@@ -332,6 +350,7 @@ class Dashboard():
 
         if len(sizes_list) != no_rows:
             raise ValueError(f"Length of sizes_list {len(sizes_list)} does not match the number of rows {no_rows}.")
+        normalized_sizes = []
         for i in range(len(sizes_list)):
             values = sizes_list[i]
             if values is not None:
@@ -342,13 +361,22 @@ class Dashboard():
                     expected_charts_in_row = 3 if i < no_rows - 1 else len(self.charts) % 3 or 3
                 else:
                     expected_charts_in_row = self.chart_per_row[i]
+
+                if (
+                    expected_charts_in_row == 1
+                    and len(values) == 2
+                    and all(isinstance(value, (int, float)) for value in values)
+                ):
+                    values = [values]
+
                 if len(values) != expected_charts_in_row:
                     raise ValueError(f"Row {i + 1} expects {expected_charts_in_row} size specifications, but got {len(values)}.")
                 
-                for size in values:
-                    if not (isinstance(size, list) and len(size) == 2 and all(isinstance(dim, (int, float)) for dim in size)):
-                        raise ValueError("Each chart's size must be a list of two numbers [width, height].")
-        self.custom_sizes = sizes_list
+                # for size in values:
+                #     if not (isinstance(size, list) and len(size) == 2 and all(isinstance(dim, (int, float)) for dim in size)):
+                #         raise ValueError("Each chart's size must be a list of two numbers [width, height].")
+            normalized_sizes.append(values)
+        self.custom_sizes = normalized_sizes
             
     def set_logo(self, logo_path:str):
         """Set the logo source displayed at the left of the dashboard header.
@@ -647,6 +675,17 @@ class Dashboard():
 
                     .chart-wrapper {{
                         min-width: 0;
+                        width: 100%;
+                    }}
+
+                    .chart-stack {{
+                        display: flex;
+                        flex-direction: column;
+                        gap: 20px;
+                    }}
+
+                    .chart-stack:has(.chart-wrapper.maximized) {{
+                        display: contents;
                     }}
 
                     .chart-wrapper.hidden {{
@@ -655,6 +694,7 @@ class Dashboard():
 
                     .chart-wrapper.maximized {{
                         grid-column: 1 / -1;
+                        width: 100%;
                     }}
 
                     .chart-title-row {{
@@ -663,6 +703,8 @@ class Dashboard():
                         align-items: center;
                         gap: 10px;
                         margin-bottom: 10px;
+                        width: 100%;
+                        box-sizing: border-box;
                     }}
 
                     .chart-title {{
@@ -697,6 +739,7 @@ class Dashboard():
                         border-radius: 8px;
                         padding: 15px;
                         width: 100%;
+                        box-sizing: border-box;
                         height: calc(clamp(240px, 50.6vh, 400px) * var(--chart-height-scale, 1));
                         overflow: hidden;
                     }}
@@ -704,7 +747,8 @@ class Dashboard():
 
 
                     .chart-wrapper.maximized .chart-card {{
-                        height: calc(clamp(384px, 80vh, 824px) * var(--chart-height-scale, 1));
+                        height: clamp(384px, 80vh, 824px);
+                        width: 100%;
                     }}
 
                     .chart-card .dash-graph,
@@ -803,17 +847,75 @@ class Dashboard():
             if row_sizes is None:
                 return {"gridTemplateColumns": f"repeat({row_length}, minmax(0, 1fr))"}
 
+            def _column_width(size_spec):
+                if size_spec is None:
+                    return 100
+                if all(isinstance(value, (int, float)) for value in size_spec):
+                    return size_spec[0]
+                for card_size in size_spec:
+                    if card_size is not None:
+                        return card_size[0]
+                return 100
+
             return {
                 "gridTemplateColumns": " ".join(
-                    f"minmax(0, {100 if size_spec is None else size_spec[0]}fr)"
+                    f"minmax(0, {_column_width(size_spec)}fr)"
                     for size_spec in row_sizes
                 )
             }
+
+        def _build_chart_card(chart, index, size_spec):
+            max_button_enabled = True if not self.max_buttons else self.max_buttons[index - 1]
+            button_class_name = "maximize-btn" if max_button_enabled else "maximize-btn hidden"
+            title_text = self.chart_titles[index - 1] if index <= len(self.chart_titles) else f"Chart {index}"
+            subtitle_text = self.chart_subtitles[index - 1] if index <= len(self.chart_subtitles) else None
+
+            title_children = []
+            if title_text is not None:
+                title_children.append(html.H3(title_text, className="chart-title"))
+            if subtitle_text is not None:
+                title_children.append(html.Div(subtitle_text, className="chart-subtitle"))
+            if not title_children:
+                title_children = [html.Div()]
+
+            return html.Div(
+                [
+                    html.Div(
+                        [
+                            html.Div(title_children),
+                            html.Button(
+                                "\u26F6",
+                                id=f"chart-toggle-{index}",
+                                n_clicks=0,
+                                className=button_class_name,
+                                title="Maximize chart",
+                            ),
+                        ],
+                        className="chart-title-row",
+                    ),
+                    html.Div(
+                        dcc.Graph(
+                            figure=styled_chart(chart),
+                            config={
+                                "displayModeBar": True,
+                                "displaylogo": False,
+                                "scrollZoom": True,
+                                "responsive": True,
+                            },
+                        ),
+                        className="chart-card",
+                        style=_chart_height_style(size_spec),
+                    ),
+                ],
+                id=f"chart-wrapper-{index}",
+                className="chart-wrapper",
+            )
 
         chart_rows = []
         if self.charts:
             i = 0
             j = 0
+            card_index = 0
             while i < len(self.charts):
                 if j < len(self.chart_per_row):
                     row_size = self.chart_per_row[j]
@@ -825,68 +927,26 @@ class Dashboard():
                 row_cards = []
 
                 for offset, chart in enumerate(row_charts):
-                    MaxButton_enable = True if (not self.max_buttons) else self.max_buttons[i + offset]
-                    button_class_name = "maximize-btn" if MaxButton_enable else "maximize-btn hidden"
+                    charts_in_stack = chart if isinstance(chart, list) else [chart]
+                    size_spec = row_sizes[offset] if row_sizes is not None and offset < len(row_sizes) else None
+                    stacked_cards = []
+                    for k in range(len(charts_in_stack)):
+                        card_index += 1
+                        if size_spec is None:
+                            card_size = None
+                        elif all(isinstance(value, (int, float)) for value in size_spec):
+                            card_size = size_spec
+                        else:
+                            card_size = size_spec[k] if k < len(size_spec) else None
 
-                    index = i + offset + 1
-                    if index <= len(self.chart_titles):
-                        title_entry = self.chart_titles[index - 1]
-                        title_text = None if title_entry is None else title_entry
-                    else:
-                        title_text = f"Chart {index}"
-
-                    if index <= len(self.chart_subtitles):
-                        subtitle_entry = self.chart_subtitles[index - 1]
-                        subtitle_text = None if subtitle_entry is None else subtitle_entry
-                    else:
-                        subtitle_text = None
-
-                    title_children = []
-                    if title_text is not None:
-                        title_children.append(html.H3(title_text, className="chart-title"))
-                    if subtitle_text is not None:
-                        title_children.append(html.Div(subtitle_text, className="chart-subtitle"))
-                    if not title_children:
-                        title_children = [html.Div()]
-
-                    title_block = html.Div(title_children)
-
-                    row_cards.append(
-                        html.Div(
-                            [
-                                html.Div(
-                                    [
-                                        title_block,
-                                        html.Button(
-                                            "⛶",
-                                            id=f"chart-toggle-{index}",
-                                            n_clicks=0,
-                                            className=button_class_name,
-                                            title="Maximize chart",
-                                        ),
-                                    ],
-                                    className="chart-title-row",
-                                ),
-                                html.Div(
-                                    dcc.Graph(
-                                        figure=styled_chart(chart),
-                                        config={
-                                            "displayModeBar": True,
-                                            "displaylogo": False,
-                                            "scrollZoom": True,
-                                            "responsive": True,
-                                        },
-                                    ),
-                                    className="chart-card",
-                                    style=_chart_height_style(
-                                        row_sizes[offset] if row_sizes is not None and offset < len(row_sizes) else None
-                                    ),
-                                ),
-                            ],
-                            id=f"chart-wrapper-{index}",
-                            className="chart-wrapper",
+                        stacked_cards.append(
+                            _build_chart_card(charts_in_stack[k], card_index, card_size)
                         )
-                    )
+
+                    if len(stacked_cards) == 1:
+                        row_cards.append(stacked_cards[0])
+                    else:
+                        row_cards.append(html.Div(stacked_cards, className="chart-stack"))
 
                 i += row_size
                 chart_rows.append(
@@ -1065,7 +1125,7 @@ class Dashboard():
                 return {"display": "flex"}, {"display": "none"}, "Page 2"
 
         if self.charts:
-            chart_count = len(self.charts)
+            chart_count = sum(len(chart) if isinstance(chart, list) else 1 for chart in self.charts)
 
             self.app.clientside_callback(
                 """

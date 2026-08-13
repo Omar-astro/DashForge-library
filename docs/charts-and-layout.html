@@ -73,6 +73,19 @@ dashboard.set_custom_size([
     "Color indicates sales territory",
     None,
 ])</code></pre><p class="validation"><strong>Tip:</strong> keep subtitles informative and short. They complement a title; they should not restate it.</p></article></section>
+<section id="vertical-stacks" class="doc-section api-group"><p class="eyebrow">New feature</p><h2>Vertical chart stacks <span class="new-badge">New</span></h2><p>Use a nested list in <code>add_chart()</code> to create separate chart cards stacked vertically inside one grid column. Every stacked figure keeps its own title, subtitle, maximize button, and custom height.</p><h3>1. Add the stack <span class="new-badge">New</span></h3><pre><code>dashboard.add_chart([
+    overview,
+    [trend, forecast],
+    breakdown,
+])</code></pre><p>The row has three grid columns: <code>overview</code>, the <code>trend / forecast</code> stack, and <code>breakdown</code>.</p><h3>2. Set columns per row <span class="new-badge">New</span></h3><pre><code>dashboard.set_chart_per_row([3])</code></pre><p><code>set_chart_per_row()</code> counts outer items only. The nested list is one column, so it counts as one—not two.</p><h3>3. Size the cards <span class="new-badge">New</span></h3><pre><code>dashboard.set_custom_size([
+    [
+        [120, 110],                # overview column
+        [[90, 80], [90, 125]],     # trend, then forecast
+        [90, 100],                 # breakdown column
+    ]
+])</code></pre><p>For a stack, provide one <code>[width, height]</code> pair—or <code>None</code>—per vertical card. The first non-<code>None</code> pair sets the shared stack-column width; each pair sets its card height. Maximized cards use the full dashboard width and a fixed viewport-relative height.</p><h3>4. Label and control every card <span class="new-badge">New</span></h3><pre><code>dashboard.set_chart_titles(["Overview", "Trend", "Forecast", "Breakdown"])
+dashboard.set_chart_subtitles([None, "Weekly", "Next 12 weeks", None])
+dashboard.set_max_buttons([True, True, False, True])</code></pre><p>Titles, subtitles, and maximize-button settings count the rendered cards in flattened order: left to right, then top to bottom within each stack.</p><!-- assets\Documentation\Stacked_chart.png --></section>
 <section id="maximize" class="doc-section api-group"><p class="eyebrow">API reference</p><h2>set_max_buttons</h2><div class="signature"><code>set_max_buttons(max_buttons)</code></div><p>A maximize button is the control on a chart card that lets a viewer expand that one chart to fill the chart area. When expanded, the other cards are hidden; selecting the control again returns to the normal grid. It is useful for dense charts where people need more room to inspect hover details, labels, or Plotly interactions.</p><p>By default, every chart receives this control. Use <code>set_max_buttons()</code> only when some cards should remain fixed in the normal dashboard layout. The boolean list follows the order in which charts were added: <code>True</code> shows the control, <code>False</code> removes it.</p><h3>Pattern 1 — keep the default behavior</h3><pre><code># No call needed: all chart cards can be maximized.</code></pre><h3>Pattern 2 — enable it only for detailed exploration</h3><p>Keep the control for a map and a detailed trend, but omit it from simple summary charts.</p><pre><code>dashboard.set_max_buttons([
     False,  # revenue summary: keep compact
     True,   # detailed trend: allow expansion
@@ -81,5 +94,3 @@ dashboard.set_custom_size([
 ])</code></pre><!-- assets\Documentation\MaxView.png | assets\Documentation\MinView.png --><h3>Pattern 3 — intentionally disable all maximize controls</h3><pre><code>dashboard.set_max_buttons([False, False, False])</code></pre><p class="validation"><strong>Constraint:</strong> provide exactly one boolean per chart. A four-chart dashboard needs four entries; a mismatched list or non-boolean value raises <code>ValueError</code>.</p></section>
 <section class="doc-section final-example"><p class="eyebrow">Next</p><h2>Make the dashboard feel like yours</h2><p>Once the figures read in the right order, move on to themes, colors, header choices, font, logo, and footer details.</p><a class="button primary" href="appearance-and-branding.html">Appearance &amp; branding →</a></section>
 </div><footer class="site-footer"><span>DashForge documentation</span><span>Charts &amp; layout</span></footer></main></div><script src="Documentation.js"></script></body></html>
-
-

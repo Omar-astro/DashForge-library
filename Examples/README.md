@@ -20,6 +20,7 @@ designs. Stop a running dashboard with `Ctrl+C`.
 | `06_chart_gallery.py` | Seven Plotly chart types and a three-row responsive layout |
 | `07_layout_lab.py` | Explicit chart sizing and one/two/three-chart row combinations |
 | `08_api_smoke_test.py` | Non-server build checks for all showcase configurations |
+| `09_vertical_chart_stack.py` | Nested chart lists, vertical card stacks, and per-card stack sizing |
 
 These are visual integration examples, not unit tests: launch the dashboards
 and use the chart toolbar, maximize controls, and (where present) the data-page

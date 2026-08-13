@@ -17,7 +17,7 @@
     charts: [
       ['workflow', 'Recommended order'], ['add-chart', 'add_chart'], ['title', 'set_title'],
       ['preset', 'preset'], ['rows', 'set_chart_per_row'], ['size', 'set_custom_size'],
-      ['labels', 'Card titles & subtitles'], ['maximize', 'set_max_buttons'],
+      ['labels', 'Card titles & subtitles'], ['vertical-stacks', 'Vertical stacks'], ['maximize', 'set_max_buttons'],
     ],
     appearance: [
       ['theme', 'set_theme'], ['colors', 'set_colors'], ['font', 'set_font_family'],
@@ -75,6 +75,11 @@
       src: 'assets/Documentation/SizingChart.png',
       alt: 'A DashForge dashboard with chart cards of different widths and heights',
       caption: 'Custom chart sizing can emphasize the most important content.',
+    },
+    'assets\\Documentation\\Stacked_chart.png': {
+      src: 'assets/Documentation/Stacked_chart.png',
+      alt: 'A DashForge dashboard with independent chart cards stacked vertically in one column',
+      caption: 'Nested chart lists create vertically stacked cards with independent controls and sizing.',
     },
     'assets\\gallery\\Layout5.5.png': {
       src: 'assets/gallery/Layout5.5.png',
