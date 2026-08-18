@@ -40,7 +40,6 @@ class Dashboard():
     def __init__(self):
         """Create a dashboard with default settings and no charts."""
         self.port = 5000
-        self.debug = True
         self.Title = None
         self.Logo = None
         self.footer_text = None
@@ -48,10 +47,12 @@ class Dashboard():
         self.FontFamily = "Arial, sans-serif"
         self.data_name = "Data Table"
         self.preset_choosen = "preset1"
+        self.debug = True
         self.insights = False
         self.timestamp = False
         self.header_option = False
         self.chart_row_tag = False
+        self.Iexport_button = False
         self.kpi = {}
         self.charts = []
         self.chart_titles = []
@@ -225,6 +226,20 @@ class Dashboard():
     def set_title(self, title:str):
         """Set the dashboard title shown in the browser and header."""
         self.Title = title
+
+    def Image_export(self, button: bool = True):
+            """Add a sortable and filterable pandas dataset page.
+    
+            Adding a dataset keeps the header visible because it provides the
+            navigation control between the dashboard and dataset pages.
+    
+            Raises:
+                ValueError: If ``dataset`` is not a pandas DataFrame.
+            """
+            self.hide_Header(False)
+            if not isinstance(button, bool):
+                raise ValueError("Button must be a boolean value")
+            self.Iexport_button = button
     
     def hide_Header(self, hide: bool = True):
         """Show or hide the dashboard header.
@@ -237,6 +252,8 @@ class Dashboard():
         """
         if self.dataset is not None:
             raise ValueError("Cannot hide header when a dataset is added. Remove the dataset first.")
+        if self.Iexport_button and hide:
+            raise ValueError("Cannot hide header when image export button is added. Remove the button first.")
         self.header_option = hide
 
     def add_chart(self, chart):
@@ -438,7 +455,14 @@ class Dashboard():
         
     def __layout1(self):
         """Create the internal layout used by the ``preset1`` dashboard."""
-        self.app = Dash(__name__)
+        # html2canvas renders the dashboard DOM into a canvas in the browser.
+        # It is used by the optional image-export button below.
+        self.app = Dash(
+            __name__,
+            external_scripts=[
+                "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"
+            ],
+        )
         self.app.title = self.Title or "Dashboard"
         @self.app.server.route('/files/<path:filename>')
         def _serve_project_file(filename):
@@ -525,6 +549,8 @@ class Dashboard():
                     .page-toggle-btn:hover {{
                         filter: brightness(1.12);
                     }}
+
+                    .page-toggle-btn + .page-toggle-btn {{ margin-left: 12px; }}
 
                     .dataset-page-main {{
                         flex: 1;
@@ -967,6 +993,7 @@ class Dashboard():
                     style={"gridTemplateColumns": "minmax(0, 1fr)"},
                 )
             ]
+        logo_src = None
         if self.Logo:
             logo_src = self.Logo
             if not (
@@ -977,32 +1004,24 @@ class Dashboard():
             ):
                 logo_src = f"/files/{logo_src}"
 
-            header_comp = html.Header(
-                [
-                    html.Img(src=logo_src, alt="Logo", className="dashboard-logo"),
-                    html.H1(self.Title or "Dashboard"),
-                    html.Button(
-                        "Page 2",
-                        id="page-toggle",
-                        n_clicks=0,
-                        className="page-toggle-btn",
-                    ) if self.dataset is not None else None,
-                ],
-                className="dashboard-header",
-            )
-        else:
-            header_comp = html.Header(
-                [
-                    html.H1(self.Title or "Dashboard"),
-                    html.Button(
-                        "Page 2",
-                        id="page-toggle",
-                        n_clicks=0,
-                        className="page-toggle-btn",
-                    ) if self.dataset is not None else None,
-                ],
-                className="dashboard-header",
-            )
+        header_comp = html.Header(
+            [
+                html.Img(src=logo_src, alt="Logo", className="dashboard-logo") if logo_src is not None else None,
+                html.H1(self.Title or "Dashboard"),
+                html.Button("Export Image",
+                            id="export-toggle",
+                            n_clicks=0,
+                            className="page-toggle-btn",
+                ) if self.Iexport_button else None,
+                html.Button(
+                    "Page 2",
+                    id="page-toggle",
+                    n_clicks=0,
+                    className="page-toggle-btn",
+                ) if self.dataset is not None else None,
+            ],
+            className="dashboard-header",
+        )
         def _retrieve_timestamp():
             if self.footer_text:
                 return html.P(f"Generated on {self.Time}", className="Timestamp-with-footer")
@@ -1067,6 +1086,7 @@ class Dashboard():
         self.app.layout = html.Div(
             [
                 dcc.Store(id="maximized-chart"),
+                dcc.Store(id="export-image-status"),
                 header_comp if not self.header_option else None,
                 html.Div(
                     [
@@ -1123,6 +1143,39 @@ class Dashboard():
                     return {"display": "none"}, {"display": "flex"}, "Dashboard"
 
                 return {"display": "flex"}, {"display": "none"}, "Page 2"
+
+        if self.Iexport_button:
+            self.app.clientside_callback(
+                """
+                async function(_) {
+                    const dashboard = document.querySelector('.dashboard-shell');
+                    if (!dashboard) {
+                        throw new Error('Dashboard element was not found.');
+                    }
+
+                    // Let the button's pressed/focus state finish rendering before capture.
+                    await new Promise(requestAnimationFrame);
+                    const canvas = await html2canvas(dashboard, {
+                        backgroundColor: null,
+                        scale: window.devicePixelRatio || 1,
+                        useCORS: true,
+                    });
+
+                    const link = document.createElement('a');
+                    link.download = 'dashforge-dashboard.png';
+                    link.href = canvas.toDataURL('image/png');
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+
+                    // The store is only a callback target; the click count is ignored.
+                    return { exportedAt: new Date().toISOString() };
+                }
+                """,
+                Output("export-image-status", "data"),
+                Input("export-toggle", "n_clicks"),
+                prevent_initial_call=True,
+            )
 
         if self.charts:
             chart_count = sum(len(chart) if isinstance(chart, list) else 1 for chart in self.charts)
