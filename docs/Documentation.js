@@ -17,14 +17,14 @@
     charts: [
       ['workflow', 'Recommended order'], ['add-chart', 'add_chart'], ['title', 'set_title'],
       ['preset', 'preset'], ['rows', 'set_chart_per_row'], ['size', 'set_custom_size'],
-      ['labels', 'Card titles & subtitles'], ['vertical-stacks', 'Vertical stacks'], ['maximize', 'set_max_buttons'],
+      ['labels', 'Card titles & subtitles'], ['text-box', 'TextBox'], ['vertical-stacks', 'Vertical stacks'], ['maximize', 'set_max_buttons'],
     ],
     appearance: [
       ['theme', 'set_theme'], ['colors', 'set_colors'], ['font', 'set_font_family'],
       ['header', 'Header, logo & footer'],
     ],
     data: [
-      ['kpi', 'add_kpi'], ['dataset', 'add_dataset'], ['dataset-name', 'set_dataset_name'],
+      ['kpi', 'add_kpi'], ['image-export', 'Image_export'], ['dataset', 'add_dataset'], ['dataset-name', 'set_dataset_name'],
       ['server', 'Local server settings'], ['build-run', 'build_dashboard & run'],
       ['complete-example', 'Complete example'],
     ],
@@ -80,6 +80,11 @@
       src: 'assets/Documentation/Stacked_chart.png',
       alt: 'A DashForge dashboard with independent chart cards stacked vertically in one column',
       caption: 'Nested chart lists create vertically stacked cards with independent controls and sizing.',
+    },
+    'assets\\Documentation\\TextBox_ExportButton.png': {
+      src: 'assets/Documentation/TextBox_ExportButton.png',
+      alt: 'A DashForge dashboard with a styled TextBox and an Export Image button in the header',
+      caption: 'TextBox cards provide narrative context, while Export Image captures the complete dashboard page.',
     },
     'assets\\gallery\\Layout5.5.png': {
       src: 'assets/gallery/Layout5.5.png',

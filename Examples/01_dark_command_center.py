@@ -1,7 +1,7 @@
 """Dark, data-rich retail operations dashboard."""
 
 from dashforge import Dashboard
-from _bootstrap import launch
+from Examples._bootstrap import launch
 import plotly.express as px
 import pandas as pd
 

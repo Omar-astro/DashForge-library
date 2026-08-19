@@ -6,7 +6,7 @@ description = Path("README_PYPI.md").read_text(encoding="utf-8")
 
 setup(
     name='dashforge',
-    version='1.1.0',
+    version='1.2.0',
     author="Omar Ashraf",
     author_email="omar.ashraf.hamed2017@gmail.com",
     description="Turn Plotly charts into interactive web dashboards with just a few lines of Python.",

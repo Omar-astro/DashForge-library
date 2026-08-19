@@ -13,6 +13,7 @@ then builds a ready-to-run Dash application. A minimal dashboard looks like::
 """
 
 from copy import deepcopy
+from matplotlib import text
 from plotly.graph_objects import Figure
 from dash import Dash, Input, Output, State, dash_table, dcc, html
 import os
@@ -228,18 +229,28 @@ class Dashboard():
         self.Title = title
 
     def Image_export(self, button: bool = True):
-            """Add a sortable and filterable pandas dataset page.
-    
-            Adding a dataset keeps the header visible because it provides the
-            navigation control between the dashboard and dataset pages.
-    
-            Raises:
-                ValueError: If ``dataset`` is not a pandas DataFrame.
-            """
-            self.hide_Header(False)
-            if not isinstance(button, bool):
-                raise ValueError("Button must be a boolean value")
-            self.Iexport_button = button
+        """Show or hide the dashboard-level **Export Image** button.
+
+        When enabled, clicking the header button downloads a PNG capture of
+        the complete dashboard shell, rather than exporting one Plotly chart.
+        The header remains visible because it contains the control.
+
+        Example:
+            >>> dashboard = Dashboard()
+            >>> dashboard.Image_export()
+            >>> dashboard.add_chart(revenue_chart)
+            >>> dashboard.build_dashboard()
+
+        Args:
+            button: ``True`` shows the button; ``False`` removes it.
+
+        Raises:
+            ValueError: If ``button`` is not a boolean.
+        """
+        self.hide_Header(False)
+        if not isinstance(button, bool):
+            raise ValueError("Button must be a boolean value")
+        self.Iexport_button = button
     
     def hide_Header(self, hide: bool = True):
         """Show or hide the dashboard header.
@@ -272,9 +283,9 @@ class Dashboard():
             >>> dashboard.add_chart([overview, [trend, forecast], breakdown])
         """
 
-        if isinstance(chart, Figure):
+        if isinstance(chart, Figure) or isinstance(chart, TextBox):
             self.charts.append(chart)
-        elif all(isinstance(c, Figure) or isinstance(c, list) and all(isinstance(item, Figure) for item in c) for c in chart):
+        elif all(isinstance(c, Figure) or isinstance(c, TextBox) or isinstance(c, list) and all(isinstance(item, Figure) or isinstance(item, TextBox) for item in c) for c in chart):
             self.charts.extend(chart)
         else:
             raise ValueError("Chart must be a plotly.graph_objects.Figure or a list of Figures")
@@ -904,6 +915,19 @@ class Dashboard():
             if not title_children:
                 title_children = [html.Div()]
 
+            if isinstance(chart, TextBox):
+                return html.Div(
+                    [
+                        html.Button(
+                            id=f"chart-toggle-{index}",
+                            hidden=True,
+                        ),
+                        chart.render(),
+                    ],
+                    id=f"chart-wrapper-{index}",
+                    className="chart-wrapper",
+                )
+            
             return html.Div(
                 [
                     html.Div(
@@ -1247,3 +1271,142 @@ class Dashboard():
         values configured with :meth:`set_port` and :meth:`set_debug`.
         """
         self.app.run(debug=self.debug, port=self.port)
+
+
+class TextBox():
+    """A styled written-content card that can be placed alongside charts.
+
+    Add a TextBox with :meth:`Dashboard.add_chart` just like a Plotly figure.
+    Its optional title and subtitle are rendered inside the component, making
+    it useful for dashboard headers, explanations, and narrative insights.
+
+    Example:
+        >>> summary = TextBox(
+        ...     "Revenue is up 12% month over month.",
+        ...     title="Revenue overview",
+        ...     background_color="#0B2239",
+        ...     border_radius=12,
+        ... )
+        >>> dashboard.add_chart([summary, revenue_chart])
+    """
+
+    def __init__(self, body: str, 
+                 color: Color = "#e0e0e0", 
+                 font_size: int = 14,
+                 font: str = "Arial",
+                 Top_margin: int = 0,
+                 Bottom_margin: int = 0,
+                 box_outline: bool = False,
+                 outline_thickness: int = 1,
+                 outline_color: Color = "#e0e0e0",
+                 title: str = None,
+                 subtitle: str = None,
+                 text_align: str = "center",
+                 padding: int = 20,
+                 vertical_padding: int = None,
+                 horizontal_padding: int = None,
+                 border_radius: int = 0,
+                 background_color: Color = None,
+                 font_weight: str = "normal",
+                 font_style: str = "normal",
+                 letter_spacing: int = 0,
+                 box_shadow: str = None,
+                 title_body_gap: int = 12,
+                 title_font_size: int = None,
+                 subtitle_font_size: int = None
+                 ):
+        """Configure the text and visual treatment of a TextBox.
+
+        ``padding`` sets all sides. Set it to ``None`` when using
+        ``vertical_padding`` and/or ``horizontal_padding`` for independent
+        control.
+
+        Example:
+            >>> TextBox(
+            ...     "Renewal risk is concentrated in the mid-market segment.",
+            ...     title="Customer insight",
+            ...     color="#E2E8F0",
+            ...     text_align="left",
+            ...     background_color="#0B2239",
+            ...     box_outline=True,
+            ...     border_radius=14,
+            ... )
+        """
+        self.text = body
+        self.font = font
+        self.color = color
+        self.font_size = font_size
+        self.Top_margin = Top_margin
+        self.Bottom_margin = Bottom_margin
+        self.box_outline = box_outline
+        self.outline_thickness = outline_thickness
+        self.outline_color = outline_color
+        self.title = title
+        self.subtitle = subtitle
+        self.text_align = text_align
+        self.padding = padding
+        self.vertical_padding = vertical_padding
+        self.horizontal_padding = horizontal_padding
+        self.border_radius = border_radius
+        self.background_color = background_color
+        self.font_weight = font_weight
+        self.font_style = font_style
+        self.letter_spacing = letter_spacing
+        self.box_shadow = box_shadow
+        self.title_body_gap = title_body_gap
+        self.title_font_size = title_font_size
+        self.subtitle_font_size = subtitle_font_size
+
+    def render(self):
+        style = {
+            "color": self.color,
+            "fontSize": f"{self.font_size}px",
+            "fontFamily": self.font,
+            "marginTop": f"{self.Top_margin}px",
+            "marginBottom": f"{self.Bottom_margin}px",
+            "textAlign": self.text_align,
+            "borderRadius": f"{self.border_radius}px",
+            "fontWeight": self.font_weight,
+            "fontStyle": self.font_style,
+            "letterSpacing": f"{self.letter_spacing}px",
+        }
+
+        if self.padding is not None:
+            style["padding"] = f"{self.padding}px"
+        if self.vertical_padding is not None:
+            style["paddingTop"] = f"{self.vertical_padding}px"
+            style["paddingBottom"] = f"{self.vertical_padding}px"
+        if self.horizontal_padding is not None:
+            style["paddingLeft"] = f"{self.horizontal_padding}px"
+            style["paddingRight"] = f"{self.horizontal_padding}px"
+
+        if self.box_outline:
+            style["border"] = f"{self.outline_thickness}px solid {self.outline_color}"
+        if self.background_color is not None:
+            style["backgroundColor"] = self.background_color
+        if self.box_shadow is not None:
+            style["boxShadow"] = self.box_shadow
+
+        heading_children = []
+        if self.title is not None:
+            title_style = {}
+            if self.title_font_size is not None:
+                title_style["fontSize"] = f"{self.title_font_size}px"
+            heading_children.append(html.H3(self.title, style=title_style))
+        if self.subtitle is not None:
+            subtitle_style = {}
+            if self.subtitle_font_size is not None:
+                subtitle_style["fontSize"] = f"{self.subtitle_font_size}px"
+            heading_children.append(html.P(self.subtitle, style=subtitle_style))
+
+        children = []
+        if heading_children:
+            children.append(
+                html.Div(
+                    heading_children,
+                    style={"marginBottom": f"{self.title_body_gap}px"},
+                )
+            )
+        children.append(self.text)
+
+        return html.Div(children, style=style)

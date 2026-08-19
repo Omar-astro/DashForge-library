@@ -68,6 +68,7 @@ what it does before you ever open the docs.
 - Automatic chart layouts
 - Adjustable chart sizes
 - Control over charts per row
+- Text boxes, vertically stacked chart cards, and whole-dashboard image export
 - Custom chart titles and subtitles
 - Optional maximize view for each chart
 - Custom logo, header, footer, and timestamp support

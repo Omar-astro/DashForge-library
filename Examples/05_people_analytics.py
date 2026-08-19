@@ -1,7 +1,7 @@
 """People analytics scenario that emphasizes the second data-table page."""
 
 from dashforge import Dashboard
-from _bootstrap import launch
+from Examples._bootstrap import launch
 import numpy as np
 import pandas as pd
 import plotly.express as px
